@@ -19,12 +19,23 @@ define newpystrlist
 @echo "]" >> $(3)
 endef
 
+define getpy
+$$(${PY_BIN} <(cat $(2) ; echo "print(str($(1)))"))
+endef
+
 all:
-	@echo "usage: make <clean | config | install>"
+	@echo "usage: make <clean | config | install | addcheck>"
+	@echo "    NOTE:  addcheck must be run from the Zabbix server"
 
 clean:
 	@rm -rfv tmp
 	@find -type d | grep '__pycache__' | while read dir; do rm -rfv $dir; done
+
+addcheck:
+	@echo -n "Enabling ExternalScripts in Zabbix config..."
+	@sed -i 's/^[ \t]*#[ \t]*\(ExternalScripts.*\)$$/\1/g' $(call getpy,zabbixServerConf,${CONFIG_FILE})
+	@echo "done"
+	@cp -v webcertcheck.sh $$(awk '/^ExternalScripts/ { print gensub(/^ExternalScripts=(.*)$$/,"\\1","g",$$0) }' < $(call getpy,zabbixServerConf,${CONFIG_FILE}))
 
 install:
 	${PY_BIN} install.py
@@ -36,6 +47,7 @@ ${CONFIG_FILE}: ${CONFIG_FOLDER}
 	$(call newpystr,Enter Zabbix URL,zabbixUrl,http://127.0.0.1/zabbix,${CONFIG_FILE})
 	$(call newpystr,Enter Zabbix username,zabbixUsername,Admin,${CONFIG_FILE})
 	$(call newpystr,Enter Zabbix passwrd,zabbixPass,zabbix,${CONFIG_FILE})
+	$(call newpystr,Enter Zabbix server config file path,zabbixServerConf,/etc/zabbix/zabbix_server.conf,${CONFIG_FILE})
 
 ${CONFIG_FOLDER}:
 	@[[ ! -d ${CONFIG_FOLDER} ]] && mkdir ${CONFIG_FOLDER}
