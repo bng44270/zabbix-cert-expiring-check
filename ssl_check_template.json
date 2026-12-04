@@ -1,0 +1,63 @@
+{
+    "zabbix_export": {
+        "version": "7.4",
+        "template_groups": [
+            {
+                "uuid": "7df96b18c230490a9a0a9e2307226338",
+                "name": "Templates"
+            }
+        ],
+        "templates": [
+            {
+                "uuid": "3d0ff7db3dfa43368eabe0b0a6ccd74d",
+                "template": "SSL Checking",
+                "name": "SSL Checking",
+                "groups": [
+                    {
+                        "name": "Templates"
+                    }
+                ],
+                "items": [
+                    {
+                        "uuid": "86f50895bc2241f9b314c8d4067c33a0",
+                        "name": "Days until expire",
+                        "type": "EXTERNAL",
+                        "key": "webcertcheck.sh[{HOST.NAME},{$SSLPORT}]",
+                        "triggers": [
+                            {
+                                "uuid": "99507ab8792b44aea725c9e76fcb4218",
+                                "expression": "last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}])<=5",
+                                "name": "{HOST.NAME} - Certificate Expires in <= 5 days",
+                                "priority": "DISASTER"
+                            },
+                            {
+                                "uuid": "feffe14d4504463c81eada35fbf14cbd",
+                                "expression": "last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}])<=15 and not (last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}]) <=5)",
+                                "name": "{HOST.NAME} - Certificate Expires in <= 15 days",
+                                "priority": "HIGH"
+                            },
+                            {
+                                "uuid": "7bcf2501a92649f6be013e9a3e5eff46",
+                                "expression": "last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}])<=30 and not (last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}]) <=15) and not (last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}]) <=5)",
+                                "name": "{HOST.NAME} - Certificate Expires in <= 30 days",
+                                "priority": "WARNING"
+                            },
+                            {
+                                "uuid": "e97ac06e0a704b02a4050292203e1f51",
+                                "expression": "last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}])<=60 and not (last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}])<=30) and not (last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}]) <=15) and not (last(/SSL Checking/webcertcheck.sh[{HOST.NAME},{$SSLPORT}]) <=5)",
+                                "name": "{HOST.NAME} - Certificate Expires in <= 60 days",
+                                "priority": "INFO"
+                            }
+                        ]
+                    }
+                ],
+                "macros": [
+                    {
+                        "macro": "{$SSLPORT}",
+                        "value": "443"
+                    }
+                ]
+            }
+        ]
+    }
+}

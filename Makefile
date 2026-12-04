@@ -1,47 +1,41 @@
-EDITOR = "vim"
+SHELL := /usr/bin/env bash
 
-define newsetting
-@read -p "$(1) [$(3)]: " thisset ; [[ -z "$$thisset" ]] && echo "$(2) $(3)" >> $(4) || echo "$(2) $$thisset" | sed 's/\/$$//g' >> $(4)
+PY_BIN = /usr/bin/env python3
+CONFIG_FOLDER = tmp
+CONFIG_FILE = ${CONFIG_FOLDER}/config.py
+
+define newpystr
+@read -p "$(1) [$(3)]: " thisset ; [[ -z "$$thisset" ]] && echo "$(2) = \"$(3)\"" >> $(4) || echo "$(2) = \"$$thisset\"" >> $(4)
 endef
 
-define getsetting
-$$(grep "^$(2)[ \t]*" $(1) | sed 's/^$(2)[ \t]*//g')
+define newpynum
+@read -p "$(1) [$(3)]: " thisset ; [[ -z "$$thisset" ]] && echo "$(2) = $(3)" >> $(4) || echo "$(2) = \"$$thisset\"" >> $(4)
 endef
 
-all: 
-	@echo "Options:"
-	@echo "      1) make edit -> edit list file"
-	@echo "      2) make create -> create template"
+define newpystrlist
+@echo "$(1)"
+@echo -n "$(2) = [" >> $(3)
+@while true; do read -p "> " item ; if [ -z "$$item" ]; then break; fi; echo -n "\"$$item\"," ; done | sed 's/,$$//g' >> $(3)
+@echo "]" >> $(3)
+endef
 
-create: clean build/certcheck.xml
-
-edit:
-	$(EDITOR) hostlist.txt
-
-build/certcheck.xml: tmp/all-items.xml tmp/all-triggers.xml build
-	m4 -DHOSTGROUP="$(call getsetting,tmp/settings.txt,GROUP)" -DZBXHOST="$(call getsetting,tmp/settings.txt,HOST)" -DALLITEMS="$$(cat tmp/all-items.xml)" -DALLTRIGGERS="$$(cat tmp/all-triggers.xml)" host.xml.m4 > build/certcheck.xml
-
-tmp/all-items.xml: tmp/checklist.txt tmp tmp/settings.txt
-	cat tmp/checklist.txt | while read line; do m4 -DCHECKINT="$(call getsetting,tmp/settings.txt,CHECKINT)" -DSITECN="$$(awk '{ print $$1 }' <<< "$$line")" -DSITEPORT="$$(awk '{ print $$2 }' <<< "$$line")" item.xml.m4 ; done > tmp/all-items.xml
-	
-tmp/all-triggers.xml: tmp/checklist.txt tmp tmp/settings.txt
-	cat tmp/checklist.txt | while read line; do m4 -DSITECN="$$(awk '{ print $$1 }' <<< "$$line")" -DSITEPORT="$$(awk '{ print $$2 }' <<< "$$line")" -DZBXHOST="$(call getsetting,tmp/settings.txt,HOST)" -DCERTEXPIREAGE="$(call getsetting,tmp/settings.txt,CERTAGE)" trigger.xml.m4 ; done > tmp/all-triggers.xml
-
-tmp/settings.txt: tmp
-	$(call newsetting,Enter hostname in Zabbix,HOST,SSL-Checks,tmp/settings.txt)
-	$(call newsetting,Enter Host Group name,GROUP,Hosts,tmp/settings.txt)
-	$(call newsetting,Enter certificate age in days to alert on,CERTAGE,60,tmp/settings.txt)
-	$(call newsetting,Enter check frequency in seconds,CHECKINT,3600,tmp/settings.txt)
-
-tmp/checklist.txt: tmp
-	grep -v '^#' hostlist.txt tmp/checklist.txt
-
-tmp:
-	mkdir tmp
-
-build:
-	mkdir build
+all:
+	@echo "usage: make <clean | config | install>"
 
 clean:
-	rm -rf tmp
-	rm -rf build
+	@rm -rfv tmp
+	@find -type d | grep '__pycache__' | while read dir; do rm -rfv $dir; done
+
+install:
+	${PY_BIN} install.py
+
+config: ${CONFIG_FILE}
+
+${CONFIG_FILE}: ${CONFIG_FOLDER}
+	$(call newpystrlist,Enter hostnames to monitor (leave empty when complete),sslMonitorHosts,${CONFIG_FILE})
+	$(call newpystr,Enter Zabbix URL,zabbixUrl,http://127.0.0.1/zabbix,${CONFIG_FILE})
+	$(call newpystr,Enter Zabbix username,zabbixUsername,Admin,${CONFIG_FILE})
+	$(call newpystr,Enter Zabbix passwrd,zabbixPass,zabbix,${CONFIG_FILE})
+
+${CONFIG_FOLDER}:
+	@[[ ! -d ${CONFIG_FOLDER} ]] && mkdir ${CONFIG_FOLDER}
