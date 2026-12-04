@@ -45,7 +45,7 @@ addcheck:
 	@cp -v webcertcheck.sh $$(awk '/^ExternalScripts/ { print gensub(/^ExternalScripts=(.*)$$/,"\\1","g",$$0) }' < $(call getpy,zabbixServerConf,${CONFIG_FILE}))
 
 install:
-	${PY_BIN} install.py
+	@${PY_BIN} install.py
 
 config: ${CONFIG_FILE}
 
