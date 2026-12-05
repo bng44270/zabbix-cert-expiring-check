@@ -32,8 +32,8 @@ all:
 	@echo "    NOTE:  addcheck must be run from the Zabbix server"
 
 clean:
+	@find -type d | grep '__pycache__' | while read dir; do rm -rfv $$dir; done
 	@rm -rfv tmp
-	@find -type d | grep '__pycache__' | while read dir; do rm -rfv $dir; done
 
 addhost:
 	@(test -f ${CONFIG_FILE} && $(call appendpystrlist,sslMonitorHosts,Enter hostname to monitor,${CONFIG_FILE})) || echo "Run 'make config' first"

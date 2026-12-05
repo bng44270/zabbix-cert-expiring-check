@@ -5,7 +5,7 @@ domainexpiredate() {
 }
 
 daysleft() {
-        echo "((($(date -d "$(domainexpiredate $1 $2)" +%s)-$(date +%s))/24)/60)/60" | bc
+        echo "$[ ((($(date -d "$(domainexpiredate $1 $2)" +%s)-$(date +%s))/24)/60)/60 ]"
 }
 
 if [ -z "$1" ]; then
